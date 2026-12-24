@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vitals · HUD studio</title>
+<link rel="stylesheet" href="studio.css">
+<header>
+  <h1><span>✦</span> Vitals <small>HUD studio</small></h1>
+  <nav><a href="https://github.com/ScryHat/vitals">Guide ↗</a>
+    <button id="json">Layout JSON</button><button class="primary" id="zip">Export pack ↓</button>
+  </nav>
+</header>
+<main>
+  <section class="preview">
+    <div class="tabs" id="panels">
+      <button data-panel="focus" aria-pressed="true">Focus</button>
+      <button data-panel="mob">On mob</button>
+      <button data-panel="player">Player effects</button>
+    </div>
+    <div class="stage"><canvas id="screen" aria-label="Draggable HUD preview"></canvas></div>
+    <div class="controls">
+      <label>Health <output id="percent">72%</output><input id="health" type="range" value="72" min="0" max="100"></label>
+      <label>Tier<select id="rank"><option>Normal</option><option>Veteran</option><option selected>Elite</option><option>Champion</option><option>Boss</option></select></label>
+      <label>Target<select id="target"><option>Hostile</option><option>Friendly</option></select></label>
+    </div>
+    <p id="hint"></p>
+    <h2>In-game display</h2>
+    <div class="controls">
+      <label>Range · blocks<input type="number" id="range" min="1" max="32"></label>
+      <label><input type="checkbox" id="friendly">Friendly</label>
+      <label><input type="checkbox" id="hostile">Hostile</label>
+      <label><input type="checkbox" id="damagedOnly">Damaged only</label>
+    </div>
+    <p>Preview controls never change game health or rank. Icons and type are illustrative. Pack files stay in your browser.</p>
+    <p id="status" role="status"></p>
+  </section>
+  <aside>
+    <h2>Layers <small>front first</small></h2>
+    <div id="layers"></div>
+    <div class="row">
+      <select id="kind" aria-label="New layer"><option>bar</option><option>label</option><option>effects</option></select>
+      <button id="add">+ Add</button><button id="import">+ PNG</button>
+      <input id="png" type="file" accept="image/png" hidden>
+    </div>
+    <fieldset id="props">
+      <legend>Transform</legend>
+      <div class="grid">
+        <label>Anchor<select id="anchor"></select></label><label>Pivot<select id="pivot"></select></label>
+        <label>X<input type="number" id="x" min="-2048" max="2048"></label>
+        <label>Y<input type="number" id="y" min="-2048" max="2048"></label>
+        <label>Width<input type="number" id="width" min="1" max="1024"></label>
+        <label>Height<input type="number" id="height" min="1" max="1024"></label>
+      </div>
+      <label id="clipLabel"><input type="checkbox" id="clip">Clip PNG to health</label>
+      <div class="row"><button id="front">Raise ↑</button><button id="back">Lower ↓</button><button id="remove">Remove</button></div>
+    </fieldset>
+    <p>Drag any layer. Anchor sets its origin in the panel; pivot selects the point on the layer. Empty focus or mob panels hide them. Empty player panel restores vanilla effects.</p>
+  </aside>
+</main>
+<script type="module" src="studio.js"></script>
+</html>

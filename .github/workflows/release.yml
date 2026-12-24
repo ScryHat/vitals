@@ -1,0 +1,56 @@
+name: Build and publish Vitals
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew release
+      - run: python3 scripts/verify.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vitals
+          path: build/release/
+          if-no-files-found: error
+      - name: Check catalog publishing access
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          HAS_TOKEN: ${{ secrets.SCRYHAT_MODS_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" = true ]; then
+            echo 'PUBLISH=true' >> "$GITHUB_ENV"
+          else
+            echo '::warning::SCRYHAT_MODS_TOKEN missing. Download the artifact and run scripts/publish.sh locally.'
+          fi
+      - uses: actions/checkout@v5
+        if: env.PUBLISH == 'true'
+        with:
+          repository: ScryHat/scryhat-mc-mods
+          ref: main
+          token: ${{ secrets.SCRYHAT_MODS_TOKEN }}
+          path: catalog
+      - name: Validate and push catalog
+        if: env.PUBLISH == 'true'
+        run: |
+          bash scripts/publish.sh catalog
+          cd catalog
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add mods/vitals datapacks/vitals resourcepacks/vitals
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Vitals from ${GITHUB_SHA}"
+            git push origin HEAD:main
+          fi

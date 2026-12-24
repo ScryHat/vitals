@@ -1,0 +1,39 @@
+def release = layout.buildDirectory.dir('release')
+def stem = "vitals_${minecraftVersion}"
+subprojects {
+    apply plugin: 'java'
+    group = 'com.scryhat.vitals'
+    version = modVersion
+    java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+    sourceSets.main {
+        java.srcDir rootProject.file('common/java')
+        resources.srcDir rootProject.file('common/resources')
+    }
+    processResources {
+        from(rootProject.file('resourcepack')) { include 'assets/**' }
+        def versions = [modVersion: modVersion, minecraftVersion: minecraftVersion,
+            fabricLoaderVersion: fabricLoaderVersion, fabricApiVersion: fabricApiVersion,
+            neoForgeVersion: neoForgeVersion]
+        inputs.properties(versions)
+        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(versions) }
+    }
+    jar { archiveFileName = "${stem}_${project.name}_${modVersion}.jar" }
+}
+def jars = subprojects.collect { it.tasks.named('jar').flatMap { it.archiveFile } }
+tasks.register('loaderJars', Sync) {
+    from jars
+    into release.map { it.dir('mods') }
+}
+tasks.register('both', Zip) {
+    from jars
+    archiveFileName = "${stem}_both_${modVersion}.zip"
+    destinationDirectory = release
+}
+['datapack','resourcepack'].each { pack ->
+    tasks.register(pack, Zip) {
+        from(pack) { exclude '**/.DS_Store' }
+        archiveFileName = "${stem}_${modVersion}.zip"
+        destinationDirectory = release.map { it.dir(pack) }
+    }
+}
+tasks.register('release') { dependsOn 'loaderJars', 'both', 'datapack', 'resourcepack' }

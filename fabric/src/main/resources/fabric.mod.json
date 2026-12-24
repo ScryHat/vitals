@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1, "id": "vitals", "version": "${modVersion}", "name": "Vitals",
+  "license": "All Rights Reserved",
+  "entrypoints": {
+    "main": ["com.scryhat.vitals.FabricVitals"],
+    "client": ["com.scryhat.vitals.FabricClient"]
+  },
+  "mixins": ["vitals.mixins.json"],
+  "depends": {
+    "minecraft": "${minecraftVersion}", "java": ">=25",
+    "fabricloader": ">=${fabricLoaderVersion}", "fabric-api": ">=${fabricApiVersion}"
+  }
+}

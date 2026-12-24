@@ -1,0 +1,4 @@
+{
+  "schemaVersion": 1, "id": "vitals_tests", "version": "1.0.0",
+  "entrypoints": {"fabric-client-gametest":["com.scryhat.vitals.HudTest"]}
+}

@@ -1,0 +1,15 @@
+{
+  "range": 24, "friendly": true, "hostile": true, "damagedOnly": false,
+  "focus": [
+    {"kind":"label","anchor":"tl","pivot":"tl","x":10,"y":6,"width":140,"height":9},
+    {"kind":"bar","anchor":"tl","pivot":"tl","x":10,"y":21,"width":128,"height":9},
+    {"kind":"effects","anchor":"tl","pivot":"tl","x":8,"y":38,"width":144,"height":20}
+  ],
+  "mob": [
+    {"kind":"bar","anchor":"bc","pivot":"bc","x":0,"y":-6,"width":48,"height":5},
+    {"kind":"effects","anchor":"bc","pivot":"bc","x":0,"y":-16,"width":70,"height":14}
+  ],
+  "player": [
+    {"kind":"effects","anchor":"tr","pivot":"tr","x":-4,"y":4,"width":150,"height":24}
+  ]
+}

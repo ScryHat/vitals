@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "com.scryhat.vitals.mixin",
+  "client": ["HudMixin", "ReloadMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
