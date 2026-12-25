@@ -11,7 +11,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class NeoVitals {
     public NeoVitals(IEventBus bus) {
         bus.addListener((RegisterPayloadHandlersEvent event) ->
-            event.registrar("1").playToClient(Snapshot.TYPE, Snapshot.CODEC, (state, context) ->
+            event.registrar("2").playToClient(Snapshot.TYPE, Snapshot.CODEC, (state, context) ->
                 context.enqueueWork(() -> Overlay.receive(state))));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) ->
             Snapshot.tick(event.getServer(), PacketDistributor::sendToPlayer));

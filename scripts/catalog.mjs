@@ -12,10 +12,10 @@ const requirements = {
   neoforge: [{name:'NeoForge', min:versions.neoForgeVersion}, java]
 };
 const projects = [
-  ['mods','both','Friendly and hostile health bars, tier frames and effect timers. Install one loader jar on both sides.', [
+  ['mods','both','Health bars and effect timers with optional pack-defined Entity Labels and reusable borders. Install matching versions on client and server.', [
     `mods/${stem}fabric_${version}.jar`, `mods/${stem}neoforge_${version}.jar`, `${stem}both_${version}.zip`]],
-  ['datapacks','server','Default tier tags, entity ranks and effect groups. Put the ZIP in the world datapacks folder.', [`datapack/${stem}${version}.zip`]],
-  ['resourcepacks','client','Facet HUD layout. Enable the ZIP in Resource Packs with Vitals installed.', [`resourcepack/${stem}${version}.zip`]]
+  ['datapacks','server','Optional Entity Label rules for individual tags, entity types and type tags, plus effect groups. Pair with the Vitals resource pack.', [`datapack/${stem}${version}.zip`]],
+  ['resourcepacks','client','Optional Facet HUD layout, Entity Label text and border styles. Pair with the Vitals datapack.', [`resourcepack/${stem}${version}.zip`]]
 ];
 for (const [kind,side,description,files] of projects) {
   const dir = join(catalog,kind,'vitals'), release = join(dir,mc);

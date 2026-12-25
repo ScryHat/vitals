@@ -10,7 +10,12 @@ subprojects {
         resources.srcDir rootProject.file('common/resources')
     }
     processResources {
-        from(rootProject.file('resourcepack')) { include 'assets/**' }
+        def fallback = 'fallback.json'
+        inputs.property('layoutName', fallback)
+        from(rootProject.file('resourcepack')) {
+            include 'assets/vitals/layout.json'
+            rename 'layout.json', fallback
+        }
         def versions = [modVersion: modVersion, minecraftVersion: minecraftVersion,
             fabricLoaderVersion: fabricLoaderVersion, fabricApiVersion: fabricApiVersion,
             neoForgeVersion: neoForgeVersion]

@@ -24,11 +24,9 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.EntityHitResult;
 
 public final class Overlay {
-    private static final int[][] METALS = {{0xff181420, 0xff181420}, {0xffe2e7e9, 0xff838c9b},
-        {0xfff6ce71, 0xffb17938}, {0xff88fff4, 0xff15999f}, {0xffa193aa, 0xff57495e}};
+    private static Map<String, Layout.Style> styles = Map.of();
     private static final int[] FRIEND = {0xffd6f68a, 0xffa4d64a, 0xff71aa39, 0xff487631};
     private static final int[] FOE = {0xffffad82, 0xfffa574a, 0xffce353b, 0xff942739};
-    private static final String[] RANK = {"", "Veteran · ", "Elite · ", "Champion · ", "Boss · "};
     private static final TagKey<MobEffect> POSITIVE = group("positive"), NEGATIVE = group("negative"), HIDDEN = group("hidden");
     private static final Map<UUID, Snapshot.Entry> entries = new HashMap<>();
     private static Layout layout;
@@ -40,7 +38,9 @@ public final class Overlay {
     }
 
     public static void reload() {
-        layout = Layout.load(Minecraft.getInstance().getResourceManager());
+        var manager = Minecraft.getInstance().getResourceManager();
+        layout = Layout.load(manager);
+        styles = Layout.styles(manager);
     }
 
     public static void receive(Snapshot snapshot) {
@@ -94,26 +94,34 @@ public final class Overlay {
     private static void panel(GuiGraphicsExtractor g, LivingEntity e, List<Layout.Layer> layers,
                               int left, int top, int w, int h, boolean mirror) {
         var entry = state(e);
-        int tier = entry == null ? 0 : Math.clamp(entry.tier(), 0, 4);
+        var style = entry == null ? Layout.Style.NONE : styles.getOrDefault(entry.label(), Layout.Style.NONE);
+        boolean caption = mirror && style.overhead() && layers.stream().noneMatch(l -> l.kind().equals("label"))
+            && layers.stream().anyMatch(l -> l.kind().equals("bar"));
+        if (caption) top -= 10;
         float fraction = Math.clamp(e.getHealth() / Math.max(1, e.getMaxHealth()), 0, 1);
         for (var layer : layers) {
             int x = left + layer.left(w), y = top + layer.top(h);
             int width = layer.width(), height = layer.height();
             switch (layer.kind()) {
-                case "bar" -> bar(g, x, y, width, height, fraction, hostile(e), tier, mirror);
-                case "texture" -> {
-                    int shown = layer.clip() ? Math.round(width * fraction) : width;
-                    if (shown > 0) g.blit(Identifier.parse(layer.texture()), x, y, x + shown, y + height,
-                        0, (float)shown / width, 0, 1);
+                case "bar" -> {
+                    bar(g, x, y, width, height, fraction, hostile(e), style.border(), mirror);
+                    if (style.border() != null) {
+                        var frame = mirror ? style.border().mobFrame() : style.border().focusFrame();
+                        if (frame != null) texture(g, frame, x + frame.left(width), y + frame.top(height), 1);
+                    }
+                    if (caption) {
+                        g.centeredText(Minecraft.getInstance().font, style.text(), x + width / 2, y + height + 4, style.color());
+                        caption = false;
+                    }
                 }
+                case "texture" -> texture(g, layer, x, y, fraction);
                 case "label" -> {
                     var font = Minecraft.getInstance().font;
                     String hp = (int)Math.ceil(e.getHealth()) + "/" + (int)Math.ceil(e.getMaxHealth());
                     int split = x + width - font.width(hp);
                     g.enableScissor(x, y, x + width, y + height);
-                    String name = RANK[tier] + e.getDisplayName().getString();
-                    g.text(font, font.plainSubstrByWidth(name, Math.max(0, split - x - 4)), x, y,
-                        tier == 0 ? -1 : tier == 4 ? 0xffffdc83 : METALS[tier][0]);
+                    String name = (style.text().isEmpty() ? "" : style.text() + " · ") + e.getDisplayName().getString();
+                    g.text(font, font.plainSubstrByWidth(name, Math.max(0, split - x - 4)), x, y, style.color());
                     g.text(font, hp, split, y, -1);
                     g.disableScissor();
                 }
@@ -123,20 +131,26 @@ public final class Overlay {
         }
     }
 
-    private static void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, float f, boolean enemy, int tier, boolean mirror) {
+    private static void texture(GuiGraphicsExtractor g, Layout.Layer layer, int x, int y, float fraction) {
+        int shown = layer.clip() ? Math.round(layer.width() * fraction) : layer.width();
+        if (shown > 0) g.blit(Identifier.parse(layer.texture()), x, y, x + shown, y + layer.height(),
+            0, (float)shown / layer.width(), 0, 1);
+    }
+
+    private static void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, float f, boolean enemy, Layout.Border border, boolean mirror) {
         int mid = (h - 1) / 2, fill = Math.max(f > 0 ? 1 : 0, Math.round(f * w));
         int[] shades = enemy ? FOE : FRIEND;
-        int rim = tier == 0 ? 1 : 3;
+        int rim = border == null ? 1 : 3;
         for (int row = -rim; row < h + rim; row++) {
             int d = Math.abs(row - mid), tip = Math.max(0, mid + rim - d), yy = y + row;
             int l = x - (mirror ? tip : 0), r = x + w + tip;
             g.fill(l - rim, yy, r + rim, yy + 1, 0xff181420);
-            if (tier > 0 && tip > 0) {
-                g.fill(l - 2, yy, r + 2, yy + 1, METALS[tier][row < mid ? 0 : 1]);
+            if (border != null && tip > 0) {
+                g.fill(l - 2, yy, r + 2, yy + 1, row < mid ? border.light() : border.dark());
                 if (tip > 1) g.fill(l + (mirror ? 1 : -1), yy, r - 1, yy + 1, 0xff181420);
-                if (tier == 4 && d <= 1) {
-                    g.fill(l - 2, yy, l - 1, yy + 1, 0xfff9cc66);
-                    g.fill(r + 1, yy, r + 2, yy + 1, 0xfff9cc66);
+                if (border.accent() != 0 && d <= 1) {
+                    g.fill(l - 2, yy, l - 1, yy + 1, border.accent());
+                    g.fill(r + 1, yy, r + 2, yy + 1, border.accent());
                 }
             }
             if (row < 0 || row >= h) continue;
@@ -148,9 +162,9 @@ public final class Overlay {
             if (row < mid) g.fill(x + Math.max(start, stop - 2), yy, x + stop, yy + 1, shades[0]);
             if (row == mid) g.fill(x + start, yy, x + Math.max(1, fill * 3 / 5), yy + 1, shades[1]);
         }
-        if (tier == 4) for (int xx : new int[]{x + 2, x + w - 3}) for (int yy : new int[]{y - 2, y + h + 1}) {
-            g.fill(xx - 2, yy, xx + 3, yy + 1, 0xffd59a40);
-            g.fill(xx, yy - 1, xx + 1, yy + 2, 0xffffe598);
+        if (border != null && border.accent() != 0) for (int xx : new int[]{x + 2, x + w - 3}) for (int yy : new int[]{y - 2, y + h + 1}) {
+            g.fill(xx - 2, yy, xx + 3, yy + 1, border.accent());
+            g.fill(xx, yy - 1, xx + 1, yy + 2, border.highlight());
         }
     }
 

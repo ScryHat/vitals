@@ -31,4 +31,16 @@ legend {padding-right:12px}
 #layers button {display:block;text-align:left;width:100%;margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 p {color:#9fabb7;font-size:13px;line-height:1.6}
 #hint {border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:24px}
+#entityLabel {max-width:205px}
+#command {display:block;color:var(--mint);overflow-wrap:anywhere;margin-bottom:10px}
+#labelError,#borderError {color:#ffac94}
+input[type=color] {height:36px;padding:2px}
+[hidden] {display:none!important}
+#borderRow label {flex:1;min-width:130px}
+#borderRow {align-items:flex-end;gap:8px}
+#borderEditor>label {display:block;margin:10px 0}
+#borderEditor {align-self:start}
+#frameName,#usage {overflow-wrap:anywhere}
+#deleteBorder {color:#ffac94}
+@media(max-width:850px){#borderEditor{grid-row:1}}
 @media(max-width:850px){main{grid-template-columns:1fr}body{padding:12px}.preview,aside{padding:14px}}

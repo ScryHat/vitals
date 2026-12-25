@@ -18,21 +18,25 @@ public final class HudTest implements FabricClientGameTest {
             server.runCommand("effect give @a minecraft:speed 45");
             server.runCommand("effect give @e[type=minecraft:vindicator] minecraft:weakness 25");
             world.getConnection().waitForChunksRender();
-            waitForTier(context, 1);
+            waitForLabel(context, "veteran");
+            server.runCommand("tag @e[type=minecraft:vindicator] add wr.elite");
+            waitForLabel(context, "elite");
             server.runCommand("tag @e[type=minecraft:vindicator] add wr.boss");
-            waitForTier(context, 4);
+            waitForLabel(context, "boss");
             context.waitTicks(6);
             context.takeScreenshot("vitals-boss");
             server.runCommand("tag @e[type=minecraft:vindicator] remove wr.boss");
-            waitForTier(context, 1);
+            waitForLabel(context, "elite");
+            server.runCommand("tag @e[type=minecraft:vindicator] remove wr.elite");
+            waitForLabel(context, "veteran");
         }
     }
 
-    private static void waitForTier(ClientGameTestContext context, int rank) {
+    private static void waitForLabel(ClientGameTestContext context, String id) {
         context.waitFor(client -> {
             if (!(client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity mob)) return false;
             var entry = Overlay.state(mob);
-            return entry != null && entry.tier() == rank && !entry.effects().isEmpty();
+            return entry != null && entry.label().equals(id) && !entry.effects().isEmpty();
         });
     }
 }

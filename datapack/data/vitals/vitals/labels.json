@@ -1,0 +1,6 @@
+[
+  {"id":"veteran","tag":"wr.veteran","types":["#vitals:veteran"],"priority":10,"legacyIndex":0},
+  {"id":"elite","tag":"wr.elite","types":["#vitals:elite"],"priority":20,"legacyIndex":1},
+  {"id":"champion","tag":"wr.champion","types":["#vitals:champion"],"priority":30,"legacyIndex":2},
+  {"id":"boss","tag":"wr.boss","types":["#vitals:boss"],"priority":40,"legacyIndex":3}
+]

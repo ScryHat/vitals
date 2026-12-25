@@ -7,6 +7,12 @@ props = dict(line.split('=', 1) for line in Path('gradle.properties').read_text(
 stem = 'vitals_' + props['minecraftVersion'] + '_'
 version = props['modVersion']
 layout = Path('resourcepack/assets/vitals/layout.json').read_bytes()
+rules = json.loads(Path('datapack/data/vitals/vitals/labels.json').read_bytes())
+appearance = json.loads(Path('resourcepack/assets/vitals/labels.json').read_bytes())
+assert len(rules) == len(appearance['labels'])
+assert {rule['id'] for rule in rules} == set(appearance['labels'])
+for style in appearance['labels'].values():
+    assert style['border'] == 'none' or style['border'] in appearance['borders']
 with ZipFile(root / f'{stem}both_{version}.zip') as bundle:
     assert bundle.testzip() is None
     assert len([name for name in bundle.namelist() if not name.endswith('/')]) == 2
@@ -16,7 +22,9 @@ with ZipFile(root / f'{stem}both_{version}.zip') as bundle:
         with ZipFile(jar) as archive:
             assert archive.testzip() is None
             assert version in archive.read(descriptor).decode()
-            assert archive.read('assets/vitals/layout.json') == layout
+            assert archive.read('assets/vitals/fallback.json') == layout
+            assert 'assets/vitals/layout.json' not in archive.namelist()
+            assert not any(name.endswith('/labels.json') for name in archive.namelist())
             for mixin in json.loads(archive.read('vitals.mixins.json'))['client']:
                 assert f'com/scryhat/vitals/mixin/{mixin}.class' in archive.namelist()
 for pack, fmt in [('datapack', [107, 1]), ('resourcepack', [88, 0])]:
