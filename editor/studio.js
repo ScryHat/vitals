@@ -440,7 +440,7 @@ const serialize=()=>JSON.stringify(layout,null,2);
 $('dataZip').onclick=()=>{
   const matches=labels.map(({id,tag,types,priority})=>({id,tag,types,priority}));
   const files=new Map([
-    ['pack.mcmeta',JSON.stringify({pack:{description:'Vitals · Entity Labels',min_format:[107,1],max_format:129}})],
+    ['pack.mcmeta',JSON.stringify({pack:{description:'Vitals · Entity Labels',min_format:[101,1],max_format:129}})],
     ['data/vitals/vitals/labels.json',JSON.stringify(matches,null,2)]
   ]);
   for (const [name,group] of Object.entries(groups)) {
@@ -454,7 +454,7 @@ $('zip').onclick=()=>{
   const styles=Object.fromEntries(labels.map(({id,text,color,border,overhead})=>[id,{text,color,border,overhead}]));
   const borders=Object.fromEntries(Object.entries(appearance.borders).filter(([id])=>labels.some(l=>l.border===id)));
   const files=new Map([
-    ['pack.mcmeta',JSON.stringify({pack:{description:'Vitals · Custom HUD',min_format:[88,0],max_format:104}})],
+    ['pack.mcmeta',JSON.stringify({pack:{description:'Vitals · Custom HUD',min_format:[84,0],max_format:104}})],
     ['assets/vitals/layout.json',serialize()],
     ['assets/vitals/labels.json',JSON.stringify({labels:styles,borders},null,2)]
   ]);

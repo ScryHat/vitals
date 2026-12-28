@@ -40,8 +40,8 @@ for (const {kind,side,noun,description,files,setup} of projects) {
       neoforge:[{name:'NeoForge',min:v.neoForgeVersion},java]
     }};
     // Patches this folder's releases also run on, so the site offers them there. Ones added by earlier releases stay.
-    if (v.newestMinecraftVersion) spec.worksOn = {...spec.worksOn,
-      [mc]:[...new Set([...(spec.worksOn?.[mc] ?? []),v.newestMinecraftVersion])].sort(byVersion)};
+    if (v.patches.length) spec.worksOn = {...spec.worksOn,
+      [mc]:[...new Set([...(spec.worksOn?.[mc] ?? []),...v.patches])].sort(byVersion)};
 
     const links = files(`vitals_${mc}_`).map(file=>{
       const name = file.split('/').pop(), target = join(release,name), built = join('build',mc,'release',file);
@@ -49,7 +49,7 @@ for (const {kind,side,noun,description,files,setup} of projects) {
       return `[${name}](${name}?raw=1)`;
     });
     // Everything above the changelog describes the latest release.
-    const works = [mc,...(spec.worksOn?.[mc] ?? [])].join(' and ');
+    const works = [mc,...(spec.worksOn?.[mc] ?? [])].join(', ').replace(/, (?!.*, )/,' and ');
     const readme = join(release,'README.md');
     const old = existsSync(readme) ? readFileSync(readme,'utf8') : '';
     let changelog = old.includes('## Changelog\n') ? old.slice(old.indexOf('## Changelog\n')) : '## Changelog\n';
@@ -59,13 +59,13 @@ for (const {kind,side,noun,description,files,setup} of projects) {
   }
   writeFileSync(meta,JSON.stringify(spec,null,2)+'\n');
 
-  const folders = minecraft.map(({minecraftVersion:mc})=>`[${mc}](${mc}/)`).join(' or ');
+  const folders = minecraft.map(({minecraftVersion:mc})=>`[${mc}](${mc}/)`).join(', ').replace(/, (?!.*, )/,' or ');
   const downloads = `${version} ${noun} for Minecraft ${folders}`;
   const overview = join(dir,'README.md');
   const text = existsSync(overview) ? readFileSync(overview,'utf8')
     : `# Vitals\n\n${description} Get the ${downloads}.\n\n[Source](${source}) · [Layout editor](https://scryhat.github.io/vitals/)\n`;
   // Matches the phrase as written below, and as 0.2.0 had it: "[0.2.0 jar for Minecraft 26.2](26.2/)".
-  const phrase = new RegExp(`\\[?[\\d.]+ ${noun} for Minecraft (?:[\\d.]+\\]\\([\\d.]+/\\)|\\[[\\d.]+\\]\\([\\d.]+/\\)(?: or \\[[\\d.]+\\]\\([\\d.]+/\\))*)`);
+  const phrase = new RegExp(`\\[?[\\d.]+ ${noun} for Minecraft (?:[\\d.]+\\]\\([\\d.]+/\\)|\\[[\\d.]+\\]\\([\\d.]+/\\)(?:(?:,| or) \\[[\\d.]+\\]\\([\\d.]+/\\))*)`);
   if (!phrase.test(text)) throw new Error(`${overview} doesn't link its downloads like "${downloads}"`);
   writeFileSync(overview,text.replace(phrase,downloads));
 }
@@ -77,7 +77,7 @@ const index = readFileSync(root,'utf8').split('\n').map(line=>{
   if (!line.startsWith('| [Vitals](mods/vitals/)')) return line;
   rows++;
   const cells = line.split(' | ');
-  cells[2] = minecraft.flatMap(v=>[v.newestMinecraftVersion,v.minecraftVersion]).filter(Boolean).join(', ');
+  cells[2] = minecraft.flatMap(v=>[...v.patches].reverse().concat(v.minecraftVersion)).join(', ');
   cells[cells.length-1] = `${version} |`;
   return cells.join(' | ');
 });

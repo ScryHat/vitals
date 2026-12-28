@@ -7,7 +7,7 @@ subprojects {
     java.toolchain.languageVersion = JavaLanguageVersion.of(25)
     sourceSets.main {
         java.srcDir rootProject.file('common/java')
-        java.srcDir rootProject.file("versions/${mc}/java")
+        java.srcDir rootProject.file("versions/${sources}/java")
         resources.srcDir rootProject.file('common/resources')
     }
     processResources {

@@ -16,7 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         minecraft:
+          - {name: '26.1', args: '-Pmc=26.1'}
+          - {name: newest 26.1 patch, args: '-Pmc=26.1 -PnewestPatch'}
           - {name: '26.2', args: '-Pmc=26.2'}
+          - {name: '26.3', args: '-Pmc=26.3'}
           - {name: '26.4', args: '-Pmc=26.4'}
           - {name: newest 26.4 patch, args: '-Pmc=26.4 -PnewestPatch'}
         loader: [fabric, neoforge]
@@ -74,8 +77,7 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew -Pmc=26.2 release
-      - run: ./gradlew -Pmc=26.4 release
+      - run: for mc in 26.1 26.2 26.3 26.4; do ./gradlew -Pmc=$mc release; done
       - run: python3 scripts/verify.py
       - uses: actions/upload-artifact@v4
         with:
