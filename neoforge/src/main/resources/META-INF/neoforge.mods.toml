@@ -15,4 +15,4 @@ versionRange="[${neoForgeVersion},)"
 [[dependencies.vitals]]
 modId="minecraft"
 type="required"
-versionRange="[${minecraftVersion}]"
+versionRange="[${minecraftVersion},${nextMinecraftVersion})"

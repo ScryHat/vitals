@@ -7,7 +7,63 @@ on:
 permissions:
   contents: read
 jobs:
+  # Jars are built for the first release of each major Minecraft version, and must also work on its newest patch.
+  test:
+    name: test (${{ matrix.minecraft.name }}, ${{ matrix.loader }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft:
+          - {name: '26.2', args: '-Pmc=26.2'}
+          - {name: '26.4', args: '-Pmc=26.4'}
+          - {name: newest 26.4 patch, args: '-Pmc=26.4 -PnewestPatch'}
+        loader: [fabric, neoforge]
+    env:
+      ARGS: ${{ matrix.minecraft.args }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Check the HUD in a real client
+        if: matrix.loader == 'fabric'
+        env:
+          # Minecraft 26.4 can't open its window on Xvfb through GLX.
+          SDL_VIDEO_FORCE_EGL: 1
+          SDL_VIDEO_X11_FORCE_EGL: 1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libegl-mesa0 libgl1-mesa-dri libgles2
+          timeout 1200 xvfb-run -a -s '-screen 0 1280x1024x24' ./gradlew $ARGS :fabric:runClientGameTest
+      - uses: actions/upload-artifact@v4
+        if: matrix.loader == 'fabric' && !cancelled()
+        with:
+          name: screenshots ${{ matrix.minecraft.name }}
+          path: fabric/build/run/clientGameTest/screenshots/
+      - name: Start a server with the datapack
+        if: matrix.loader == 'neoforge'
+        run: |
+          mkdir -p neoforge/run/world/datapacks
+          cp -r datapack neoforge/run/world/datapacks/vitals
+          echo eula=true > neoforge/run/eula.txt
+          touch server.log
+          setsid ./gradlew $ARGS :neoforge:runServer > server.log 2>&1 &
+          for _ in {1..1200}; do
+            if grep -qE 'Done \(|BUILD FAILED|crash report' server.log; then break; fi
+            sleep 1
+          done
+          kill -- -$! || true
+          cat server.log
+          grep -q 'Done (' server.log
+
   release:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -18,12 +74,13 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew release
+      - run: ./gradlew -Pmc=26.2 release
+      - run: ./gradlew -Pmc=26.4 release
       - run: python3 scripts/verify.py
       - uses: actions/upload-artifact@v4
         with:
           name: vitals
-          path: build/release/
+          path: build/*/release/
           if-no-files-found: error
       - name: Check catalog publishing access
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -49,7 +106,7 @@ jobs:
           cd catalog
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add mods/vitals datapacks/vitals resourcepacks/vitals
+          git add README.md mods/vitals datapacks/vitals resourcepacks/vitals
           if ! git diff --cached --quiet; then
             git commit -m "Publish Vitals from ${GITHUB_SHA}"
             git push origin HEAD:main
