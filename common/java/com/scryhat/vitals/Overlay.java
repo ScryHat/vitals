@@ -26,8 +26,16 @@ public final class Overlay {
     private static final int[] FRIEND = {0xffd6f68a, 0xffa4d64a, 0xff71aa39, 0xff487631};
     private static final int[] FOE = {0xffffad82, 0xfffa574a, 0xffce353b, 0xff942739};
     private static final TagKey<MobEffect> POSITIVE = group("positive"), NEGATIVE = group("negative"), HIDDEN = group("hidden");
+    private static final TagKey<MobEffect> SHOW_STRENGTH = group("show_strength");
+    // 3 x 5 glyphs keep the badge legible even on a 14-pixel overhead tile.
+    private static final int[] DIGITS = {
+        0b111_101_101_101_111, 0b010_110_010_010_111, 0b111_001_111_100_111, 0b111_001_111_001_111,
+        0b101_101_111_001_001, 0b111_100_111_001_111, 0b111_100_111_101_111, 0b111_001_010_010_010,
+        0b111_101_111_101_111, 0b111_101_111_001_111
+    };
     private static final Map<UUID, Snapshot.Entry> entries = new HashMap<>();
     private static Layout layout;
+    private static int focusSlots;
     private static ClientLevel level;
     private static long received;
 
@@ -38,6 +46,8 @@ public final class Overlay {
     public static void reload() {
         var manager = Minecraft.getInstance().getResourceManager();
         layout = Layout.load(manager);
+        focusSlots = layout == null ? 0 : layout.focus().stream().filter(l -> l.kind().equals("effects"))
+            .mapToInt(l -> (l.width() + 1) / (l.height() + 1)).max().orElse(0);
         styles = Layout.styles(manager);
     }
 
@@ -64,10 +74,13 @@ public final class Overlay {
     public static void draw(GuiGraphicsExtractor g, DeltaTracker delta) {
         var mc = Minecraft.getInstance();
         if (layout == null || mc.player == null || mc.level == null) return;
+        EffectGroups.loadProfile();
         if (mc.level != level || mc.level.getGameTime() - received > 40) {
             entries.clear();
             level = null;
         }
+        LivingEntity target = mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity e
+            && visible(mc, e) ? e : null;
         if (!layout.mob().isEmpty()) {
             float partial = delta.getGameTimeDeltaPartialTick(false);
             for (var e : mc.level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(layout.range()))) {
@@ -75,22 +88,21 @@ public final class Overlay {
                 if (!(Math.abs(point.z) <= 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1) || !visible(mc, e)) continue;
                 int x = (int)((1 + point.x) * g.guiWidth() / 2);
                 int y = (int)((1 - point.y) * g.guiHeight() / 2);
-                panel(g, e, layout.mob(), x - 40, y - 48, 80, 48, true);
+                panel(g, e, layout.mob(), x - 40, y - 48, 80, 48, true, e == target);
             }
         }
-        if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity e && visible(mc, e))
-            panel(g, e, layout.focus(), 0, 0, 160, 72, false);
+        if (target != null) panel(g, target, layout.focus(), 0, 0, 160, 72, false, true);
     }
 
     public static boolean playerEffects(GuiGraphicsExtractor g) {
         var player = Minecraft.getInstance().player;
         if (player == null || layout == null || layout.player().isEmpty()) return false;
-        panel(g, player, layout.player(), g.guiWidth() - 160, 0, 160, 72, false);
+        panel(g, player, layout.player(), g.guiWidth() - 160, 0, 160, 72, false, false);
         return true;
     }
 
     private static void panel(GuiGraphicsExtractor g, LivingEntity e, List<Layout.Layer> layers,
-                              int left, int top, int w, int h, boolean mirror) {
+                              int left, int top, int w, int h, boolean mirror, boolean targeted) {
         var entry = state(e);
         var style = entry == null ? Layout.Style.NONE : styles.getOrDefault(entry.label(), Layout.Style.NONE);
         boolean caption = mirror && style.overhead() && layers.stream().noneMatch(l -> l.kind().equals("label"))
@@ -124,7 +136,7 @@ public final class Overlay {
                     g.disableScissor();
                 }
                 case "effects" -> effects(g, entry == null ? e.getActiveEffects() : entry.effects(),
-                    x, y, width, height, e == Minecraft.getInstance().player, mirror);
+                    x, y, width, height, e == Minecraft.getInstance().player, mirror, targeted);
             }
         }
     }
@@ -170,14 +182,40 @@ public final class Overlay {
         return effect.is(NEGATIVE) || (!effect.is(POSITIVE) && effect.value().getCategory() == MobEffectCategory.HARMFUL);
     }
 
+    static int strength(MobEffectInstance effect) {
+        return effect.getEffect().is(SHOW_STRENGTH) ? effect.getAmplifier() + 1 : 0;
+    }
+
+    private static int badge(GuiGraphicsExtractor g, int right, int bottom, int size, int level) {
+        String digits = Integer.toString(level);
+        int width = digits.length() * 4 + 1;
+        if (width > size) return 0;
+        int left = right - width;
+        g.fill(left, bottom - 7, right, bottom, 0xff10151b);
+        for (int i = 0; i < digits.length(); i++) {
+            int glyph = DIGITS[digits.charAt(i) - '0'];
+            for (int bit = 0; bit < 15; bit++) {
+                if ((glyph & (1 << (14 - bit))) == 0) continue;
+                int x = left + 1 + i * 4 + bit % 3, y = bottom - 6 + bit / 3;
+                g.fill(x, y, x + 1, y + 1, -1);
+            }
+        }
+        return width;
+    }
+
     private static void effects(GuiGraphicsExtractor g, Collection<MobEffectInstance> active, int x, int y,
-                                int width, int size, boolean player, boolean mirror) {
+                                int width, int size, boolean player, boolean mirror, boolean targeted) {
         int[] count = new int[2];
+        // Leave overflow on the mob when the focus panel can only fit part of a row.
+        int skip = targeted && mirror ? focusSlots : 0;
         for (var effect : active) {
             var type = effect.getEffect();
             if (!effect.showIcon() || type.is(HIDDEN)) continue;
+            if (!player && !EffectGroups.visible(type, targeted)) continue;
             int row = negative(type) ? 1 : 0;
-            int offset = count[row]++ * (size + 1);
+            int slot = count[row]++ - skip;
+            if (slot < 0) continue;
+            int offset = slot * (size + 1);
             if (offset + size > width) continue;
             int left = player ? x + width - size - offset : x + offset;
             int top = y + (mirror ? -1 : 1) * row * (size + 1);
@@ -193,6 +231,8 @@ public final class Overlay {
                 g.fill(a, b + 1, a + s, b + s - 1, color);
             }
             EffectIcons.draw(g, type, left + 3, top + 3, size - 6);
+            int level = player ? 0 : strength(effect);
+            int reserved = level > 0 ? badge(g, left + size, top + size - (infinite ? 0 : 3), size, level) : 0;
             if (!infinite) {
                 int seconds = Math.max(0, (effect.getDuration() + 19) / 20);
                 int pixels = (int)Math.ceil((size - 4) * Math.min(1, effect.getDuration() / 600.0));
@@ -200,7 +240,8 @@ public final class Overlay {
                 if (size >= 18) {
                     String time = seconds < 60 ? seconds + "s" : seconds / 60 + "m";
                     var font = Minecraft.getInstance().font;
-                    g.text(font, time, left + size - font.width(time) - 1, top + size - 11, -1);
+                    int timeX = left + size - reserved - font.width(time) - 1;
+                    if (reserved == 0 || timeX >= left) g.text(font, time, timeX, top + size - 11, -1);
                 }
             }
         }

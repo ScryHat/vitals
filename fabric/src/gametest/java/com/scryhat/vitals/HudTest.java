@@ -2,6 +2,7 @@ package com.scryhat.vitals;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.EntityHitResult;
 
@@ -30,7 +31,37 @@ public final class HudTest implements FabricClientGameTest {
             waitForLabel(context, "elite");
             server.runCommand("tag @e[type=minecraft:vindicator] remove wr.elite");
             waitForLabel(context, "veteran");
+            server.runCommand("effect give @e[type=minecraft:vindicator] minecraft:speed infinite");
+            server.runCommand("effect give @e[type=minecraft:cow] minecraft:speed infinite 2");
+            server.runCommand("effect give @e[type=minecraft:vindicator] minecraft:haste infinite 1");
+            server.runCommand("effect give @e[type=minecraft:vindicator] minecraft:strength 9 2");
+            context.waitFor(client -> client.hitResult instanceof EntityHitResult hit
+                && hit.getEntity() instanceof LivingEntity mob && Overlay.state(mob) != null
+                && Overlay.state(mob).effects().size() == 4
+                && Overlay.state(mob).effects().stream().filter(effect ->
+                    effect.isInfiniteDuration() && effect.showIcon()).count() == 2);
+            context.runOnClient(client -> {
+                var mob = (LivingEntity)((EntityHitResult)client.hitResult).getEntity();
+                var strengths = Overlay.state(mob).effects().stream().map(Overlay::strength).sorted().toList();
+                if (!strengths.equals(java.util.List.of(0, 1, 2, 3))) throw new AssertionError("Unexpected badges: " + strengths);
+            });
+            checkVisibility(context, "default", true, true);
+            checkVisibility(context, "target", false, true);
+            checkVisibility(context, "hidden", false, false);
+            checkVisibility(context, "always", true, true);
         }
+    }
+
+    private static void checkVisibility(ClientGameTestContext context, String mode, boolean nearby, boolean target) {
+        context.runOnClient(client -> {
+            if (!mode.equals("default")) client.getConnection().sendCommand("vitals effects test_frost " + mode);
+            if (EffectGroups.visible(MobEffects.SPEED, false) != nearby
+                || EffectGroups.visible(MobEffects.SPEED, true) != target
+                || !EffectGroups.visible(MobEffects.WEAKNESS, false))
+                throw new AssertionError("Unexpected group visibility in " + mode);
+        });
+        context.waitTicks(6);
+        context.takeScreenshot("effects-" + mode);
     }
 
     private static void waitForLabel(ClientGameTestContext context, String id) {

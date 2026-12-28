@@ -1,13 +1,14 @@
 {
   "borders": {
+    "copper":{"name":"Copper","light":"#f3a06c","dark":"#a14e34"},
     "iron":{"name":"Iron","light":"#e2e7e9","dark":"#838c9b"},
-    "gold":{"name":"Gold","light":"#f6ce71","dark":"#b17938"},
     "diamond":{"name":"Diamond","light":"#88fff4","dark":"#15999f"},
-    "netherite":{"name":"Netherite + gold","light":"#a193aa","dark":"#57495e","accent":"#f9cc66","highlight":"#ffe598"}
+    "netherite":{"name":"Netherite + gold","light":"#a193aa","dark":"#57495e","accent":"#f9cc66","highlight":"#ffe598"},
+    "gold":{"name":"Gold","light":"#f6ce71","dark":"#b17938"}
   },
   "labels": {
-    "veteran":{"text":"Veteran","color":"#e2e7e9","border":"iron","overhead":false},
-    "elite":{"text":"Elite","color":"#f6ce71","border":"gold","overhead":false},
+    "veteran":{"text":"Veteran","color":"#f3a06c","border":"copper","overhead":false},
+    "elite":{"text":"Elite","color":"#e2e7e9","border":"iron","overhead":false},
     "champion":{"text":"Champion","color":"#88fff4","border":"diamond","overhead":false},
     "boss":{"text":"Boss","color":"#ffdc83","border":"netherite","overhead":false}
   }
