@@ -46,8 +46,8 @@ for path in sorted(Path('versions').glob('*.properties')):
                 assert not any(name.endswith('/labels.json') for name in archive.namelist())
                 for mixin in json.loads(archive.read('vitals.mixins.json'))['client']:
                     assert f'com/scryhat/vitals/mixin/{mixin}.class' in archive.namelist()
-    # One pack for every Minecraft version: 107.1 and 88 are 26.2's formats, 129 and 104 are 26.4's.
-    for pack, formats in [('datapack', ([107, 1], 129)), ('resourcepack', ([88, 0], 104))]:
+    # One pack for every Minecraft version: 101.1 and 84 are 26.1's formats, 129 and 104 are 26.4's.
+    for pack, formats in [('datapack', ([101, 1], 129)), ('resourcepack', ([84, 0], 104))]:
         with ZipFile(root / pack / f'{stem}{version}.zip') as archive:
             assert archive.testzip() is None
             meta = json.loads(archive.read('pack.mcmeta'))['pack']

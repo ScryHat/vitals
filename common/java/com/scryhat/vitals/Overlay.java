@@ -8,7 +8,6 @@ import java.util.UUID;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.Hud;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -193,7 +192,7 @@ public final class Overlay {
                 g.fill(a + 1, b, a + s - 1, b + s, color);
                 g.fill(a, b + 1, a + s, b + s - 1, color);
             }
-            Sprites.draw(g, Hud.getMobEffectSprite(type), left + 3, top + 3, size - 6, size - 6);
+            EffectIcons.draw(g, type, left + 3, top + 3, size - 6);
             if (!infinite) {
                 int seconds = Math.max(0, (effect.getDuration() + 19) / 20);
                 int pixels = (int)Math.ceil((size - 4) * Math.min(1, effect.getDuration() / 600.0));

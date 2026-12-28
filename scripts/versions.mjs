@@ -7,4 +7,5 @@ export const {modVersion} = read('gradle.properties');
 // One entry per versions/<mc>.properties, newest Minecraft first.
 export const minecraft = readdirSync('versions').filter(name=>name.endsWith('.properties'))
   .map(name=>read(`versions/${name}`))
+  .map(v=>({...v,patches:v.patches?.split(',') ?? []}))
   .sort((a,b)=>b.minecraftVersion.localeCompare(a.minecraftVersion,'en',{numeric:true}));
