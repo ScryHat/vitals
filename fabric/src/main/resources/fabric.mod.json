@@ -7,7 +7,7 @@
   },
   "mixins": ["vitals.mixins.json"],
   "depends": {
-    "minecraft": "${minecraftVersion}", "java": ">=25",
+    "minecraft": "~${minecraftVersion}", "java": ">=25",
     "fabricloader": ">=${fabricLoaderVersion}", "fabric-api": ">=${fabricApiVersion}"
   }
 }

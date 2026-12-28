@@ -7,3 +7,19 @@ pluginManagement {
 }
 rootProject.name = 'vitals'
 include 'fabric', 'neoforge'
+
+// versions/<mc>.properties holds everything that differs per Minecraft version.
+def mc = providers.gradleProperty('mc').get()
+def newestPatch = providers.gradleProperty('newestPatch').present
+def versions = new Properties()
+file("versions/${mc}.properties").withInputStream { versions.load(it) }
+if (newestPatch) {
+    if (!versions.newestMinecraftVersion) throw new GradleException("Minecraft ${mc} has no patch in versions/${mc}.properties")
+    ['MinecraftVersion', 'FabricApiVersion', 'NeoForgeVersion'].each {
+        versions[it.uncapitalize()] = versions["newest${it}".toString()]
+    }
+}
+gradle.beforeProject { project ->
+    versions.each { name, value -> project.ext[name] = value }
+    project.layout.buildDirectory = project.file("build/${newestPatch ? versions.minecraftVersion : mc}")
+}
