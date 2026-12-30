@@ -1,7 +1,6 @@
 # Changelog
 
-Each release needs a `## <version>` section here before it is published: CI copies it into the catalog.
-Newest first.
+Release history, newest first. The shared publisher takes release notes from `release.json`, not this file.
 
 ## 0.3.0
 
